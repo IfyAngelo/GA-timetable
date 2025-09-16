@@ -1,0 +1,41 @@
+<!-- templates/deptlist.html (renamed to classlevellist.html) -->
+{% extends 'base.html' %}
+{% block content %}
+{% load static %}
+
+
+
+<fieldset class="fieldset">
+    <a href="{% url 'addclasslevel'%}"><h1 class="tablink" onclick="openPage('new')" id="defaultOpen">Add Class Level</h1></a>
+    <div class="tabcontent" id="edit">
+        <table class="table1">
+            <thead>
+            <tr class="table-headers">
+            <th>Class Level</th>
+            <th  class="empty"></th>
+            </tr>
+            </thead>
+
+            <tbody>
+            {% for classlevel in classlevels %}
+            <tr>
+             <td>{{classlevel.level_name}}</td>
+             <td class="empty">
+                <form action="{% url 'deleteclasslevel' classlevel.id %}" method="post">
+                        {% csrf_token %}
+                        <input type="submit" value="X" class="cross">
+                </form>
+             </td>
+             </tr>
+            {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+</fieldset>
+
+<div class="img">
+
+</div>
+
+{% endblock %}

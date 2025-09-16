@@ -1,0 +1,48 @@
+<!-- templates/crslist.html (renamed to subjectlist.html) -->
+{% extends 'base.html' %}
+{% block content %}
+{% load static %}
+
+
+
+<fieldset class="fieldset">
+    <a href="{% url 'addsubject'%}"><h1 class="tablink" onclick="openPage('new')" id="defaultOpen">Add Subject</h1></a>
+    <h1 class="tablink" onclick="openPage('edit')" id="link_to_edit">Edit Subjects</h1>
+    <div class="tabcontent" id="edit">
+        <table class="table1">
+            <thead>
+            <tr class="table-headers">
+            <th>Subject Code</th>
+            <th>Subject Name</th>
+            <th>Core Subject</th>
+            <th>Requires Lab</th>
+            <th  class="empty"></th>
+            </tr>
+            </thead>
+
+            <tbody>
+            {% for subject in subjects %}
+            <tr>
+             <td>{{subject.subject_code}}</td>
+             <td>{{subject.subject_name}}</td>
+             <td>{{subject.is_core|yesno:"Yes,No"}}</td>
+             <td>{{subject.requires_lab|yesno:"Yes,No"}}</td>
+             <td class="empty">
+                <form action="{% url 'deletesubject' subject.subject_code %}" method="post">
+                        {% csrf_token %}
+                        <input type="submit" value="X" class="cross">
+                </form>
+             </td>
+             </tr>
+            {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+</fieldset>
+
+<div class="img">
+
+</div>
+
+{% endblock %}

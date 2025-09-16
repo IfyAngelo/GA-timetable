@@ -1,0 +1,28 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pdb
+*.so
+*.egg
+*.egg-info/
+.eggs/
+
+# ---- Virtual Environment ----
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# ---- Build & Distribution ----
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+lib/
+lib64/
+part

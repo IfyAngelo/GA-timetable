@@ -1,0 +1,59 @@
+<!-- templates/timetable.html -->
+{% extends 'base.html' %}
+{% block content %}
+{% load static %}
+
+{% for class_data in class_timetables %}
+<h2 class="secHead">{{ class_data.class_obj.class_id }} ({{ class_data.class_obj.class_level }})</h2>
+
+<table class="timetable-table">
+    <thead>
+        <tr>
+            <th>Days & Time</th>
+            {% for time_slot in class_data.time_slots %}
+            <th>{{ time_slot }}</th>
+            {% endfor %}
+        </tr>
+    </thead>
+    <tbody>
+        {% for day_data in class_data.timetable %}
+        <tr>
+            <td>{{ day_data.day }}</td>
+            {% for time_slot_data in day_data.time_slots %}
+            <td>
+                {% if time_slot_data.class_info %}
+                    {{ time_slot_data.class_info.subject }} - {{ time_slot_data.class_info.room }} - {{ time_slot_data.class_info.teacher }}
+                {% endif %}
+            </td>
+            {% endfor %}
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endfor %}
+
+<div class="extra"></div>
+
+<style>
+.timetable-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 30px;
+}
+
+.timetable-table th, .timetable-table td {
+    border: 1px solid #ddd;
+    padding: 8px;
+    text-align: center;
+}
+
+.timetable-table th {
+    background-color: #f2f2f2;
+    font-weight: bold;
+}
+
+.timetable-table tr:nth-child(even) {
+    background-color: #f9f9f9;
+}
+</style>
+{% endblock %}

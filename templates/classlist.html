@@ -1,0 +1,45 @@
+<!-- templates/seclist.html (renamed to classlist.html) -->
+{% extends 'base.html' %}
+{% block content %}
+{% load static %}
+
+
+
+<fieldset class="fieldset">
+    <a href="{% url 'addclass'%}"><h1 class="tablink" onclick="openPage('new')" id="defaultOpen">Add Class</h1></a>
+    <div class="tabcontent" id="edit">
+        <table class="table1">
+            <thead>
+            <tr class="table-headers">
+            <th>Class ID</th>
+            <th>Class Level</th>
+            <th>Periods Per Week</th>
+            <th  class="empty"></th>
+            </tr>
+            </thead>
+
+            <tbody>
+            {% for class in classes %}
+            <tr>
+             <td>{{class.class_id}}</td>
+             <td>{{class.class_level}}</td>
+             <td>{{class.num_periods_per_week }}</td>
+             <td class="empty">
+                <form action="{% url 'deleteclass' class.class_id %}" method="post">
+                        {% csrf_token %}
+                        <input type="submit" value="X" class="cross">
+                </form>
+             </td>
+             </tr>
+            {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+</fieldset>
+
+<div class="img">
+
+</div>
+
+{% endblock %}
