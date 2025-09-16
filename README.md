@@ -1,8 +1,8 @@
-# Adroit-Scheduler
+# Genetics Algorithm-Scheduler
 ----------------------------------------------------------------------------------------------------------------------------
 ### An intelligent timetable generator that generates University timetable using `Genetic Algorithm`.
 
-  A wrorking version of the prototype:- ['Adroit Scheduler'](http://abhik.pythonanywhere.com/)
+  A wrorking version of the prototype:- ['GA Scheduler'](https://github.com/IfyAngelo/GA-timetable/)
   
  #### Dependencies:
  1. python3.6 or above
@@ -26,4 +26,4 @@ project uses genetic algorithm to satisfy the constraints related to Timetable s
 | Teachers are allocated to their course accordingly|
 
 #### For any queries or to commit any changes, contact:
-['Abhik Mitra'](mitraabhik2212@gmail.com)
+['Michaelangelo'](michaelangeloifeanyichukwu@gmail.com)
