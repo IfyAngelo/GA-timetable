@@ -11,12 +11,13 @@ class RoomForm(ModelForm):
             'is_lab'
         ]
 
-class TeacherForm(ModelForm):  # Changed from InstructorForm
+class TeacherForm(ModelForm):
     class Meta:
         model = Teacher
         fields = [
             'tid',
             'name',
+            'religion',  # Added
             'subjects'
         ]
 

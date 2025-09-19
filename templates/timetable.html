@@ -9,21 +9,31 @@
 <table class="timetable-table">
     <thead>
         <tr>
-            <th>Days & Time</th>
-            {% for time_slot in class_data.time_slots %}
-            <th>{{ time_slot }}</th>
+            <th>Time</th>
+            {% for day in class_data.timetable %}
+            <th>{{ day.day }}</th>
             {% endfor %}
         </tr>
     </thead>
     <tbody>
-        {% for day_data in class_data.timetable %}
+        {% for time_slot in time_slots %}
         <tr>
-            <td>{{ day_data.day }}</td>
-            {% for time_slot_data in day_data.time_slots %}
+            <td>{{ time_slot }}</td>
+            {% for day in class_data.timetable %}
             <td>
-                {% if time_slot_data.class_info %}
-                    {{ time_slot_data.class_info.subject }} - {{ time_slot_data.class_info.room }} - {{ time_slot_data.class_info.teacher }}
-                {% endif %}
+                {% for time_slot_data in day.time_slots %}
+                    {% if time_slot_data.time_slot == time_slot %}
+                        {% if time_slot_data.class_info %}
+                            {{ time_slot_data.class_info.subject }}<br>
+                            {{ time_slot_data.class_info.room }}<br>
+                            {{ time_slot_data.class_info.teacher }}
+                        {% elif time_slot_data.activity %}
+                            {{ time_slot_data.activity }}
+                        {% else %}
+                            <!-- Free period -->
+                        {% endif %}
+                    {% endif %}
+                {% endfor %}
             </td>
             {% endfor %}
         </tr>

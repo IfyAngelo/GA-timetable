@@ -47,15 +47,31 @@ class Schedule:
         return self._fitness
 
     def initialize(self):
-        classes = Class.objects.all()  # Changed from sections to classes
+        classes = Class.objects.all()
         for class_obj in classes:
             class_level = class_obj.class_level
-            n = class_obj.num_periods_per_week  # Changed from num_class_in_week
+            # Increase periods for exam classes
+            if class_obj.class_id.startswith(('JSS3', 'SS3')):
+                n = class_obj.num_periods_per_week + 5  # Add extra periods for exam classes
+            else:
+                n = class_obj.num_periods_per_week
             
             # Get all subjects for this class level
             subjects = class_level.subjects.all()
             
-            if n <= len(MeetingTime.objects.all()):
+            # Get all available teaching periods (excluding breaks and assembly)
+            teaching_periods = MeetingTime.objects.exclude(
+                time__in=['7:45 - 8:10', '10:50 - 11:20', '2:00 - 2:20']
+            )
+            
+            # For Muslim teachers, exclude Friday prayer times
+            muslim_teachers = Teacher.objects.filter(religion='Muslim')
+            friday_prayer_times = MeetingTime.objects.filter(
+                day='Friday',
+                time__in=['12:00 - 12:40', '12:40 - 1:20', '1:20 - 2:00']
+            )
+            
+            if n <= len(teaching_periods):
                 for subject in subjects:
                     # Determine how many periods to allocate for this subject
                     periods_per_subject = max(1, n // len(subjects))
@@ -67,7 +83,20 @@ class Schedule:
                         if subject_teachers:
                             newClass = ClassHelper(self._classNumb, class_level, class_obj.class_id, subject)
                             self._classNumb += 1
-                            newClass.set_meetingTime(data.get_meetingTimes()[rnd.randrange(0, len(MeetingTime.objects.all()))])
+                            
+                            # Select a random teaching period, avoiding conflicts
+                            available_periods = teaching_periods
+                            
+                            # For Muslim teachers, avoid Friday prayer times
+                            muslim_teacher_ids = [t.id for t in muslim_teachers]
+                            if newClass.teacher and newClass.teacher.id in muslim_teacher_ids:
+                                available_periods = available_periods.exclude(
+                                    day='Friday',
+                                    time__in=['12:00 - 12:40', '12:40 - 1:20', '1:20 - 2:00']
+                                )
+                            
+                            if available_periods:
+                                newClass.set_meetingTime(available_periods[rnd.randrange(0, len(available_periods))])
                             
                             # Select appropriate room (lab if needed)
                             suitable_rooms = Room.objects.filter(is_lab=subject.requires_lab)
@@ -77,7 +106,7 @@ class Schedule:
                             newClass.set_teacher(subject_teachers[rnd.randrange(0, len(subject_teachers))])
                             self._classes.append(newClass)
             else:
-                n = len(MeetingTime.objects.all())
+                n = len(teaching_periods)
                 for subject in subjects:
                     periods_per_subject = max(1, n // len(subjects))
                     
@@ -87,7 +116,20 @@ class Schedule:
                         if subject_teachers:
                             newClass = ClassHelper(self._classNumb, class_level, class_obj.class_id, subject)
                             self._classNumb += 1
-                            newClass.set_meetingTime(data.get_meetingTimes()[rnd.randrange(0, len(MeetingTime.objects.all()))])
+                            
+                            # Select a random teaching period, avoiding conflicts
+                            available_periods = teaching_periods
+                            
+                            # For Muslim teachers, avoid Friday prayer times
+                            muslim_teacher_ids = [t.id for t in muslim_teachers]
+                            if newClass.teacher and newClass.teacher.id in muslim_teacher_ids:
+                                available_periods = available_periods.exclude(
+                                    day='Friday',
+                                    time__in=['12:00 - 12:40', '12:40 - 1:20', '1:20 - 2:00']
+                                )
+                            
+                            if available_periods:
+                                newClass.set_meetingTime(available_periods[rnd.randrange(0, len(available_periods))])
                             
                             suitable_rooms = Room.objects.filter(is_lab=subject.requires_lab)
                             if suitable_rooms:
@@ -103,6 +145,11 @@ class Schedule:
         classes = self.get_classes()
         
         for i in range(len(classes)):
+            # Check if class is scheduled during a break period
+            if ("Break" in classes[i].meeting_time.time or 
+                "Assembly" in classes[i].meeting_time.time):
+                self._numberOfConflicts += 1
+                
             # Check if room is appropriate for subject (lab requirement)
             if classes[i].subject.requires_lab and not classes[i].room.is_lab:
                 self._numberOfConflicts += 1
@@ -120,7 +167,30 @@ class Schedule:
                         # Same class at same time (different subjects)
                         if (classes[i].class_id == classes[j].class_id):
                             self._numberOfConflicts += 1
-                            
+            
+            # Check Muslim teacher constraint on Fridays
+            if (classes[i].teacher.religion == 'Muslim' and 
+                classes[i].meeting_time.day == 'Friday' and
+                classes[i].meeting_time.time in ['12:00 - 12:40', '12:40 - 1:20', '1:20 - 2:00']):
+                self._numberOfConflicts += 1
+                
+            # Check if exam classes (JSS3 and SS3) have enough periods
+            if classes[i].class_id.startswith(('JSS3', 'SS3')):
+                # Count periods for this class
+                class_periods = sum(1 for cls in classes if cls.class_id == classes[i].class_id)
+                if class_periods < 35:  # Example threshold for exam classes
+                    self._numberOfConflicts += (35 - class_periods)
+        
+        # Penalize schedules with too many free periods
+        free_periods = 0
+        for cls in classes:
+            if cls.meeting_time.time in ['7:45 - 8:10', '10:50 - 11:20', '2:00 - 2:20']:
+                continue  # Skip fixed activity periods
+            free_periods += 1
+        
+        # Add penalty for free periods (adjust weight as needed)
+        self._numberOfConflicts += free_periods * 0.1
+            
         return 1 / (1.0 * self._numberOfConflicts + 1)
 
 
@@ -225,19 +295,42 @@ def context_manager(schedule):
     for day in days:
         timetable_data[day] = {}
         for time_slot in time_slots_list:
-            timetable_data[day][time_slot] = None
+            # Fill fixed activities based on day and time slot
+            if "Assembly" in time_slot:
+                timetable_data[day][time_slot] = {'activity': 'Assembly/Morning Devotion'}
+            elif "Lunch Break" in time_slot and day != "Wednesday":
+                timetable_data[day][time_slot] = {'activity': 'Lunch Break'}
+            elif "Short Break" in time_slot:
+                timetable_data[day][time_slot] = {'activity': 'Short Break'}
+            elif "Lesson Period" in time_slot:
+                timetable_data[day][time_slot] = {'activity': 'Sports/Activities'}
+            elif day == "Wednesday" and time_slot in ["10:10 - 10:50", "10:50 - 11:20", "11:20 - 12:00"]:
+                timetable_data[day][time_slot] = {'activity': 'Sport Activities'}
+            else:
+                timetable_data[day][time_slot] = None
     
     # Fill the structure with class information
     for cls in classes:
         day = cls.meeting_time.day
         time_slot = cls.meeting_time.time
         
+        # Skip if it's a fixed activity period (except for Wednesday sport activities)
+        if (any(activity in time_slot for activity in ["Assembly", "Break", "Lesson"]) and 
+            not (day == "Wednesday" and time_slot in ["10:10 - 10:50", "10:50 - 11:20", "11:20 - 12:00"])):
+            continue
+            
         class_info = {
             'subject': f'{cls.subject.subject_name} ({cls.subject.subject_code})',
             'room': f'{cls.room.r_number}',
-            'teacher': f'{cls.teacher.name} ({cls.teacher.tid})'
+            'teacher': f'{cls.teacher.name} ({cls.teacher.tid})',
+            'is_class': True
         }
         
+        # For Wednesday sport activities, we need to check if this time slot is already set
+        if day == "Wednesday" and time_slot in ["10:10 - 10:50", "10:50 - 11:20", "11:20 - 12:00"]:
+            # Don't overwrite sport activities with classes
+            continue
+            
         timetable_data[day][time_slot] = class_info
     
     return timetable_data
@@ -252,15 +345,39 @@ def timetable(request):
     population.get_schedules().sort(key=lambda x: x.get_fitness(), reverse=True)
     geneticAlgorithm = GeneticAlgorithm()
     
+    # Evaluation logging
+    evaluation_log = []
+    
     # Limit generations to prevent infinite loop
     max_generations = 100
     while population.get_schedules()[0].get_fitness() != 1.0 and generation_num < max_generations:
         generation_num += 1
-        print('\n> Generation #' + str(generation_num))
+        best_fitness = population.get_schedules()[0].get_fitness()
+        best_conflicts = population.get_schedules()[0].get_numbOfConflicts()
+        
+        # Log evaluation metrics
+        evaluation_log.append({
+            'generation': generation_num,
+            'best_fitness': best_fitness,
+            'best_conflicts': best_conflicts,
+            'average_fitness': sum(s.get_fitness() for s in population.get_schedules()) / POPULATION_SIZE
+        })
+        
+        print(f'\n> Generation #{generation_num}')
+        print(f'Best Fitness: {best_fitness}')
+        print(f'Best Conflicts: {best_conflicts}')
+        print(f'Average Fitness: {evaluation_log[-1]["average_fitness"]}')
+        
         population = geneticAlgorithm.evolve(population)
         population.get_schedules().sort(key=lambda x: x.get_fitness(), reverse=True)
         schedule = population.get_schedules()[0]
 
+    # Print final evaluation
+    print("\n=== FINAL EVALUATION ===")
+    print(f"Total Generations: {generation_num}")
+    print(f"Best Fitness: {schedule.get_fitness()}")
+    print(f"Conflicts: {schedule.get_numbOfConflicts()}")
+    
     # Get all classes
     class_objs = Class.objects.all()
     
@@ -285,11 +402,25 @@ def timetable(request):
         for day in days:
             day_data = {'day': day, 'time_slots': []}
             for time_slot in time_slots_list:
-                class_info = timetable_data[day][time_slot]
-                day_data['time_slots'].append({
-                    'time_slot': time_slot,
-                    'class_info': class_info
-                })
+                slot_info = timetable_data[day][time_slot]
+                # Check if it's a class or an activity
+                if slot_info and 'is_class' in slot_info:
+                    day_data['time_slots'].append({
+                        'time_slot': time_slot,
+                        'class_info': slot_info,
+                        'is_activity': False
+                    })
+                elif slot_info and 'activity' in slot_info:
+                    day_data['time_slots'].append({
+                        'time_slot': time_slot,
+                        'activity': slot_info['activity'],
+                        'is_activity': True
+                    })
+                else:
+                    day_data['time_slots'].append({
+                        'time_slot': time_slot,
+                        'is_free': True
+                    })
             timetable_list.append(day_data)
         
         class_timetables.append({
@@ -300,7 +431,8 @@ def timetable(request):
     
     return render(request, 'timetable.html', {
         'class_timetables': class_timetables,
-        'time_slots': [ts[0] for ts in time_slots]
+        'time_slots': [ts[0] for ts in time_slots],
+        'evaluation_log': evaluation_log  # Pass evaluation log to template if needed
     })
 
 def add_teacher(request):  # Changed from add_instructor

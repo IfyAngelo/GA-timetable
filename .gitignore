@@ -26,3 +26,10 @@ eggs/
 lib/
 lib64/
 part
+
+# Django database
+db.sqlite3
+
+# Django migrations (optional for solo dev)
+**/migrations/
+!**/migrations/__init__.py

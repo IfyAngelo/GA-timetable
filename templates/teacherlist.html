@@ -13,6 +13,7 @@
             <tr class="table-headers">
             <th>Teacher ID</th>
             <th>Name</th>
+            <th>Religion</th>
             <th  class="empty"></th>
             </tr>
             </thead>
@@ -22,6 +23,7 @@
             <tr>
              <td>{{teacher.tid}}</td>
              <td>{{teacher.name}}</td>
+             <td>{{teacher.religion}}</td>
              <td class="empty">
                 <form action="{% url 'deleteteacher' teacher.id %}" method="post">
                         {% csrf_token %}

@@ -7,17 +7,20 @@ from django.contrib.auth.models import AbstractUser
 from django.db.models.signals import post_save, post_delete
 from datetime import timedelta, date
 
-# Time slots for secondary school (typically 8am-2pm)
+# Updated time slots for the new schedule
 time_slots = (
-    ('8:00 - 8:40', '8:00 - 8:40'),
-    ('8:40 - 9:20', '8:40 - 9:20'),
-    ('9:20 - 10:00', '9:20 - 10:00'),
-    ('10:00 - 10:40', '10:00 - 10:40'),
-    ('10:40 - 11:20', '10:40 - 11:20'),
-    ('11:20 - 12:00', '11:20 - 12:00'),
-    ('12:00 - 12:40', '12:00 - 12:40'),
-    ('12:40 - 1:20', '12:40 - 1:20'),
-    ('1:20 - 2:00', '1:20 - 2:00'),
+    ('7:45 - 8:10', '7:45 - 8:10 (Assembly)'),
+    ('8:10 - 8:50', '8:10 - 8:50 (Period 1)'),
+    ('8:50 - 9:30', '8:50 - 9:30 (Period 2)'),
+    ('9:30 - 10:10', '9:30 - 10:10 (Period 3)'),
+    ('10:10 - 10:50', '10:10 - 10:50 (Period 4)'),
+    ('10:50 - 11:20', '10:50 - 11:20 (Lunch Break)'),
+    ('11:20 - 12:00', '11:20 - 12:00 (Period 5)'),
+    ('12:00 - 12:40', '12:00 - 12:40 (Period 6)'),
+    ('12:40 - 1:20', '12:40 - 1:20 (Period 7)'),
+    ('1:20 - 2:00', '1:20 - 2:00 (Period 8)'),
+    ('2:00 - 2:20', '2:00 - 2:20 (Short Break)'),
+    ('2:20 - 3:00', '2:20 - 3:00 (Lesson Period)'),
 )
 
 DAYS_OF_WEEK = (
@@ -38,6 +41,12 @@ CLASS_LEVELS = (
     ('SS3', 'SS3'),
 )
 
+RELIGION_CHOICES = (
+    ('Christian', 'Christian'),
+    ('Muslim', 'Muslim'),
+    ('Other', 'Other'),
+)
+
 class Room(models.Model):
     id = models.BigAutoField(primary_key=True)
     r_number = models.CharField(max_length=6)
@@ -47,11 +56,12 @@ class Room(models.Model):
     def __str__(self):
         return self.r_number
 
-class Teacher(models.Model):  # Changed from Instructor to Teacher
+class Teacher(models.Model):
     id = models.BigAutoField(primary_key=True)
-    tid = models.CharField(max_length=6)  # Teacher ID
+    tid = models.CharField(max_length=6)
     name = models.CharField(max_length=25)
-    subjects = models.ManyToManyField('Subject', blank=True)  # Subjects teacher can teach
+    religion = models.CharField(max_length=10, choices=RELIGION_CHOICES, default='Christian')  # New field
+    subjects = models.ManyToManyField('Subject', blank=True)
 
     def __str__(self):
         return f'{self.tid} {self.name}'
