@@ -9,32 +9,32 @@
 <table class="timetable-table">
     <thead>
         <tr>
-            <th>Time</th>
-            {% for day in class_data.timetable %}
-            <th>{{ day.day }}</th>
+            <th>Days & Time</th>
+            {% for time_slot in time_slots %}
+            <th>{{ time_slot }}</th>
             {% endfor %}
         </tr>
     </thead>
     <tbody>
-        {% for time_slot in time_slots %}
+        {% for day in class_data.timetable %}
         <tr>
-            <td>{{ time_slot }}</td>
-            {% for day in class_data.timetable %}
-            <td>
-                {% for time_slot_data in day.time_slots %}
-                    {% if time_slot_data.time_slot == time_slot %}
-                        {% if time_slot_data.class_info %}
-                            {{ time_slot_data.class_info.subject }}<br>
-                            {{ time_slot_data.class_info.room }}<br>
-                            {{ time_slot_data.class_info.teacher }}
-                        {% elif time_slot_data.activity %}
-                            {{ time_slot_data.activity }}
-                        {% else %}
-                            <!-- Free period -->
+            <td>{{ day.day }}</td>
+            {% for time_slot in time_slots %}
+                <td>
+                    {% for time_slot_data in day.time_slots %}
+                        {% if time_slot_data.time_slot == time_slot %}
+                            {% if time_slot_data.class_info %}
+                                {{ time_slot_data.class_info.subject }}<br>
+                                {{ time_slot_data.class_info.room }}<br>
+                                {{ time_slot_data.class_info.teacher }}
+                            {% elif time_slot_data.activity %}
+                                {{ time_slot_data.activity }}
+                            {% else %}
+                                <!-- Free period -->
+                            {% endif %}
                         {% endif %}
-                    {% endif %}
-                {% endfor %}
-            </td>
+                    {% endfor %}
+                </td>
             {% endfor %}
         </tr>
         {% endfor %}
@@ -49,12 +49,14 @@
     width: 100%;
     border-collapse: collapse;
     margin-bottom: 30px;
+    font-size: 12px;
 }
 
 .timetable-table th, .timetable-table td {
     border: 1px solid #ddd;
-    padding: 8px;
+    padding: 6px;
     text-align: center;
+    vertical-align: top;
 }
 
 .timetable-table th {
@@ -64,6 +66,13 @@
 
 .timetable-table tr:nth-child(even) {
     background-color: #f9f9f9;
+}
+
+.secHead {
+    margin: 20px 0 10px 0;
+    color: #2c3e50;
+    border-bottom: 2px solid #3498db;
+    padding-bottom: 5px;
 }
 </style>
 {% endblock %}

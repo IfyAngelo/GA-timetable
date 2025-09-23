@@ -4,10 +4,10 @@ from .models import *
 import random as rnd
 from. forms import *
 
-POPULATION_SIZE = 9
-NUMB_OF_ELITE_SCHEDULES = 1
-TOURNAMENT_SELECTION_SIZE = 3
-MUTATION_RATE = 0.05
+POPULATION_SIZE = 100
+NUMB_OF_ELITE_SCHEDULES = 10
+TOURNAMENT_SELECTION_SIZE = 10
+MUTATION_RATE = 0.15
 
 
 class Data:
@@ -144,52 +144,57 @@ class Schedule:
         self._numberOfConflicts = 0
         classes = self.get_classes()
         
+        # Track different types of conflicts separately
+        teacher_conflicts = 0
+        room_conflicts = 0
+        class_time_conflicts = 0
+        constraint_violations = 0
+        free_periods = 0
+        
         for i in range(len(classes)):
-            # Check if class is scheduled during a break period
+            # Check if class is scheduled during a break period (high penalty)
             if ("Break" in classes[i].meeting_time.time or 
                 "Assembly" in classes[i].meeting_time.time):
-                self._numberOfConflicts += 1
+                constraint_violations += 5  # Higher weight for fixed activity violations
                 
-            # Check if room is appropriate for subject (lab requirement)
+            # Check if room is appropriate for subject (medium penalty)
             if classes[i].subject.requires_lab and not classes[i].room.is_lab:
-                self._numberOfConflicts += 1
+                constraint_violations += 3
                 
-            # Check teacher availability (no double booking)
+            # Check teacher availability (high penalty)
             for j in range(len(classes)):
-                if j > i:  # Avoid duplicate checks
+                if j > i:
                     if (classes[i].meeting_time == classes[j].meeting_time):
-                        # Same teacher at same time
                         if classes[i].teacher == classes[j].teacher:
-                            self._numberOfConflicts += 1
-                        # Same room at same time
+                            teacher_conflicts += 2
                         if classes[i].room == classes[j].room:
-                            self._numberOfConflicts += 1
-                        # Same class at same time (different subjects)
+                            room_conflicts += 2
                         if (classes[i].class_id == classes[j].class_id):
-                            self._numberOfConflicts += 1
+                            class_time_conflicts += 3  # High penalty for same class at same time
             
-            # Check Muslim teacher constraint on Fridays
+            # Check Muslim teacher constraint (medium penalty)
             if (classes[i].teacher.religion == 'Muslim' and 
                 classes[i].meeting_time.day == 'Friday' and
                 classes[i].meeting_time.time in ['12:00 - 12:40', '12:40 - 1:20', '1:20 - 2:00']):
-                self._numberOfConflicts += 1
+                constraint_violations += 2
                 
-            # Check if exam classes (JSS3 and SS3) have enough periods
+            # Check if exam classes have enough periods (medium penalty)
             if classes[i].class_id.startswith(('JSS3', 'SS3')):
-                # Count periods for this class
                 class_periods = sum(1 for cls in classes if cls.class_id == classes[i].class_id)
-                if class_periods < 35:  # Example threshold for exam classes
-                    self._numberOfConflicts += (35 - class_periods)
+                if class_periods < 40:  # Increased threshold for exam classes
+                    constraint_violations += (40 - class_periods) * 0.5
         
-        # Penalize schedules with too many free periods
-        free_periods = 0
+        # Count free periods (low penalty)
         for cls in classes:
             if cls.meeting_time.time in ['7:45 - 8:10', '10:50 - 11:20', '2:00 - 2:20']:
-                continue  # Skip fixed activity periods
+                continue
             free_periods += 1
         
-        # Add penalty for free periods (adjust weight as needed)
-        self._numberOfConflicts += free_periods * 0.1
+        # Weighted sum of all conflicts
+        self._numberOfConflicts = (
+            teacher_conflicts + room_conflicts + class_time_conflicts + 
+            constraint_violations + free_periods * 0.1
+        )
             
         return 1 / (1.0 * self._numberOfConflicts + 1)
 
@@ -349,7 +354,7 @@ def timetable(request):
     evaluation_log = []
     
     # Limit generations to prevent infinite loop
-    max_generations = 100
+    max_generations = 50
     while population.get_schedules()[0].get_fitness() != 1.0 and generation_num < max_generations:
         generation_num += 1
         best_fitness = population.get_schedules()[0].get_fitness()
